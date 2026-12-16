@@ -43,8 +43,8 @@ jobs:
             TARGETOS=android \
             ARM=1 \
             OPTIMIZE=2 \
-            SYMBOLS=0 \
-            DEBUG=0 \
+            SYMBOLS= \
+            DEBUG=\
             ARCHOPTS="$NEON_FLAGS" \
             NDK_ROOT="$NDK_ROOT"
 
