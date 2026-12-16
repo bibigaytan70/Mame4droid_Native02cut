@@ -16,24 +16,33 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y build-essential unzip wget python3 libc6-dev
 
-      - name: 3. Instalar Android NDK r16b automáticamente
+      - name: 3. Instalar Android NDK r17c automáticamente
         id: setup-ndk
         uses: nttld/setup-ndk@v1
         with:
-          ndk-version: r16b
+          ndk-version: r17c
           add-to-path: false
 
-      - name: 4. Configurar ruta del NDK y limpiar objetos previos
+      - name: 4. Crear Standalone Toolchain ARMv7 (r17c) en la ruta esperada
         run: |
-          echo "NDK_ROOT=${{ steps.setup-ndk.outputs.ndk-path }}" >> $GITHUB_ENV
+          NDK_PATH="${{ steps.setup-ndk.outputs.ndk-path }}"
+          sudo mkdir -p /C/Android
+          sudo chown -R $USER:$USER /C/Android
+          
+          python3 "$NDK_PATH/build/tools/make_standalone_toolchain.py" \
+            --arch arm \
+            --api 19 \
+            --install-dir /C/Android/toolchain-r17c-arm
+            
           rm -rf obj/
           find . -name "*.o" -type f -delete
 
       - name: 5. Compilar libMAME4droid.so (Solo ARMv7 + NEON)
         run: |
-          export PATH="$NDK_ROOT/toolchains/arm-linux-androideabi-4.9/prebuilt/linux-x86_64/bin:$PATH"
+          TOOLCHAIN="/C/Android/toolchain-r17c-arm/bin"
+          export PATH="$TOOLCHAIN:$PATH"
           
-          # Optimización segura para ARMv7 con NEON (sin LTO y sin strict-aliasing para evitar cierre en Java/JNI)
+          # Optimización segura para ARMv7 con NEON (sin LTO y sin strict-aliasing)
           NEON_FLAGS="-march=armv7-a -mfpu=neon -mfloat-abi=softfp -fno-strict-aliasing -DNDEBUG"
           
           make -j$(nproc) \
@@ -44,9 +53,12 @@ jobs:
             ARM=1 \
             OPTIMIZE=2 \
             SYMBOLS= \
-            DEBUG=\
-            ARCHOPTS="$NEON_FLAGS" \
-            NDK_ROOT="$NDK_ROOT"
+            DEBUG= \
+            CC="$TOOLCHAIN/arm-linux-androideabi-clang" \
+            CXX="$TOOLCHAIN/arm-linux-androideabi-clang++" \
+            LD="$TOOLCHAIN/arm-linux-androideabi-clang++" \
+            AR="$TOOLCHAIN/arm-linux-androideabi-ar" \
+            ARCHOPTS="$NEON_FLAGS"
 
       - name: 6. Verificar símbolos JNI y extraer .so
         run: |
@@ -58,11 +70,11 @@ jobs:
             exit 1
           fi
           
-          # Strip seguro: reduce peso manteniendo intacta la tabla JNI de Java
-          $NDK_ROOT/toolchains/arm-linux-androideabi-4.9/prebuilt/linux-x86_64/bin/arm-linux-androideabi-strip --strip-unneeded "$SO_PATH"
+          # Strip seguro: mantiene intactos los símbolos JNI de Java
+          /C/Android/toolchain-r17c-arm/bin/arm-linux-androideabi-strip --strip-unneeded "$SO_PATH"
           
           # Verificar que Java_com_seleuco sigue exportado
-          $NDK_ROOT/toolchains/arm-linux-androideabi-4.9/prebuilt/linux-x86_64/bin/arm-linux-androideabi-nm -D "$SO_PATH" | grep "Java_com_seleuco"
+          /C/Android/toolchain-r17c-arm/bin/arm-linux-androideabi-nm -D "$SO_PATH" | grep "Java_com_seleuco"
           
           cp "$SO_PATH" release/armeabi-v7a/libMAME4droid.so
           ls -lh release/armeabi-v7a/libMAME4droid.so
