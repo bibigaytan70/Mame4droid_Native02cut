@@ -23,7 +23,7 @@ jobs:
           ndk-version: r17c
           add-to-path: false
 
-      - name: 4. Crear Standalone Toolchain ARMv7 (r17c) en la ruta esperada
+      - name: 4. Crear Standalone Toolchain ARMv7 (r17c) y carpetas obj
         run: |
           NDK_PATH="${{ steps.setup-ndk.outputs.ndk-path }}"
           sudo mkdir -p /C/Android
@@ -36,6 +36,7 @@ jobs:
             
           rm -rf obj/
           find . -name "*.o" -type f -delete
+          mkdir -p obj/droid-ios/mametiny/mame/{drivers,layout,machine,audio,video}
 
       - name: 5. Compilar libMAME4droid.so (Solo ARMv7 + NEON)
         run: |
