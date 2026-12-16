@@ -20,48 +20,125 @@
 #include "emu.h"
 
 #ifndef DRIVER_RECURSIVE
-
 #define DRIVER_RECURSIVE
+#include __FILE__
+#undef DRIVER_RECURSIVE
 
-/* step 1: declare all external references */
-#define DRIVER(NAME) GAME_EXTERN(NAME);
-#include "tiny.c"
-
-/* step 2: define the drivers[] array */
-#undef DRIVER
-#define DRIVER(NAME) &GAME_NAME(NAME),
 const game_driver * const drivers[] =
 {
+#define DRIVER(NAME) &driver_##NAME,
 #include "tiny.c"
-	0	/* end of array */
+#undef DRIVER
+	0
 };
 
-#else	/* DRIVER_RECURSIVE */
+#else /* DRIVER_RECURSIVE */
 
-	DRIVER( robby )		/* (c) 1981 Bally Midway */
-	DRIVER( gridlee )	/* [1983 Videa] prototype - no copyright notice */
-	DRIVER( alienar )	/* (c) 1985 Duncan Brown */
-	DRIVER( carpolo )	/* (c) 1977 Exidy */
-	DRIVER( sidetrac )	/* (c) 1979 Exidy */
-	DRIVER( targ )		/* (c) 1980 Exidy */
-	DRIVER( spectar )	/* (c) 1980 Exidy */
-	DRIVER( teetert )	/* (c) 1982 Exidy */
-	DRIVER( circus )	/* (c) 1977 Exidy */
-	DRIVER( robotbwl )	/* (c) 197? Exidy */
-	DRIVER( crash )		/* (c) 1979 Exidy */
-	DRIVER( ripcord )	/* (c) 1979 Exidy */
-	DRIVER( starfire )	/* (c) 1979 Exidy */
-	DRIVER( starfirea )	/* (c) 1979 Exidy */
-	DRIVER( fireone )	/* (c) 1979 Exidy */
-	DRIVER( starfir2 )	/* (c) 1979 Exidy */
-	DRIVER( wrally )	/* (c) 1993 - Ref 930705 */
+	/* OBLIGATORIO: Evita el cierre al abrir/listar ROMs en MAME4droid */
+	DRIVER( ___empty )
 
-DRIVER( starforc )	/* (c) 1984 Tehkan */
-DRIVER( megaforc )	/* (c) 1985 Tehkan + Video Ware license */
+	/* Killer Instinct 1 y 2 */
+	DRIVER( kinst )
+	DRIVER( kinst13 )
+	DRIVER( kinst14 )
+	DRIVER( kinstp )
+	DRIVER( kinst2 )
+	DRIVER( kinst210 )
+	DRIVER( kinst211 )
+	DRIVER( kinst213 )
 
-//CPS2
-DRIVER( 1944 )		/* 20/06/2000 (c) 2000 Eighting/Raizing (US) */
-DRIVER( ddsom )		/* 19/06/1996 (c) 1996 (Euro) */
+	/* Cruis'n USA (Midway V-Unit) */
+	DRIVER( crusnusa )
+	DRIVER( crusnusa40 )
+	DRIVER( crusnusa21 )
 
+	/* California Speed (Atari Seattle) */
+	DRIVER( calspeed )
+	DRIVER( calspeeda )
+	DRIVER( calspeedb )
 
-#endif	/* DRIVER_RECURSIVE */
+	/* Sistema ZN-1 / ZN-2 (Tekken, SF EX, Strider 2, etc.) */
+	DRIVER( taitofx1 )
+	DRIVER( psyforce )
+	DRIVER( psyforcej )
+	DRIVER( psyforcex )
+	DRIVER( mgcldtex )
+	DRIVER( mgcldtexj )
+	DRIVER( raystorm )
+	DRIVER( raystormj )
+	DRIVER( ftrperld )
+	DRIVER( glpracr )
+	DRIVER( glpracrj )
+	DRIVER( glpracr2 )
+	DRIVER( glpracr2j )
+	DRIVER( glpracr2l )
+	DRIVER( kirarast )
+	DRIVER( kikaioh )
+	DRIVER( techromn )
+	DRIVER( techromnu )
+	DRIVER( sfex )
+	DRIVER( sfexu )
+	DRIVER( sfexa )
+	DRIVER( sfexj )
+	DRIVER( sfexp )
+	DRIVER( sfexpu1 )
+	DRIVER( sfexpj )
+	DRIVER( sfex2 )
+	DRIVER( sfex2j )
+	DRIVER( sfex2p )
+	DRIVER( sfex2pu )
+	DRIVER( sfex2pj )
+	DRIVER( sfex2pa )
+	DRIVER( plsmaswd )
+	DRIVER( starglad )
+	DRIVER( stargladj )
+	DRIVER( rvschool )
+	DRIVER( rvschoolu )
+	DRIVER( rvschoolj )
+	DRIVER( rvschoola )
+	DRIVER( shiryu2 )
+	DRIVER( strider2 )
+	DRIVER( strider2u )
+	DRIVER( cbaj )
+	DRIVER( tetrist2 )
+	DRIVER( tetrist2j )
+	DRIVER( kikaiohj )
+	DRIVER( myangel3 )
+	DRIVER( tonko )
+	DRIVER( bldyror2 )
+	DRIVER( bldyror2u )
+	DRIVER( bldyror2j )
+	DRIVER( bldyror2a )
+	DRIVER( brvblade )
+	DRIVER( brvbladeu )
+	DRIVER( brvbladej )
+	DRIVER( pacapp )
+	DRIVER( pacapp2 )
+	DRIVER( pacappsp )
+	DRIVER( shngmtkb )
+	DRIVER( tekken )
+	DRIVER( tekkena )
+	DRIVER( tekkenb )
+	DRIVER( tekken2 )
+	DRIVER( tekken2a )
+	DRIVER( tekken2b )
+	DRIVER( doapp )
+	DRIVER( toukon3 )
+	DRIVER( superfoot )
+	DRIVER( primglex )
+	DRIVER( weddingr )
+	DRIVER( hyperath )
+	DRIVER( pbball96 )
+	DRIVER( susume )
+	DRIVER( fgtlayer )
+	DRIVER( ehrgeiz )
+	DRIVER( ehrgeizua )
+	DRIVER( ehrgeizja )
+	DRIVER( ts2 )
+	DRIVER( ts2j )
+	DRIVER( mpj )
+	DRIVER( gallopr2 )
+	DRIVER( gallopr2j )
+	DRIVER( anmlwk )
+
+#endif /* DRIVER_RECURSIVE */
