@@ -1,0 +1,72 @@
+name: Build ARMv7 NEON (KI + ZN + Cruis'n + CalSpeed)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-armv7-neon:
+    runs-on: ubuntu-22.04
+
+    steps:
+      - name: 1. Clonar código del fork
+        uses: actions/checkout@v4
+
+      - name: 2. Instalar herramientas base
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential unzip wget python3 libc6-dev
+
+      - name: 3. Descargar Android NDK r16b
+        run: |
+          wget -q https://google.com
+          unzip -q android-ndk-r16b-linux-x86_64.zip
+          echo "NDK_ROOT=$PWD/android-ndk-r16b" >> $GITHUB_ENV
+
+      - name: 4. Limpiar objetos previos
+        run: |
+          rm -rf obj/
+          find . -name "*.o" -type f -delete
+
+      - name: 5. Compilar libMAME4droid.so (Solo ARMv7 + NEON)
+        run: |
+          export PATH="$NDK_ROOT/toolchains/arm-linux-androideabi-4.9/prebuilt/linux-x86_64/bin:$PATH"
+          
+          # Optimización segura para ARMv7 con NEON (sin LTO y sin strict-aliasing)
+          NEON_FLAGS="-march=armv7-a -mfpu=neon -mfloat-abi=softfp -fno-strict-aliasing -DNDEBUG"
+          
+          make -j$(nproc) \
+            TARGET=mame \
+            SUBTARGET=tiny \
+            OSD=droid-ios \
+            TARGETOS=android \
+            ARM=1 \
+            OPTIMIZE=2 \
+            SYMBOLS=0 \
+            DEBUG=0 \
+            ARCHOPTS="$NEON_FLAGS" \
+            NDK_ROOT="$NDK_ROOT"
+
+      - name: 6. Verificar símbolos JNI y extraer .so
+        run: |
+          mkdir -p release/armeabi-v7a
+          SO_PATH=$(find . -name "libMAME4droid.so" | head -n 1)
+          
+          if [ -z "$SO_PATH" ]; then
+            echo "ERROR: No se encontró libMAME4droid.so"
+            exit 1
+          fi
+          
+          # Strip seguro: reduce tamaño pero mantiene intacta la tabla JNI de Java
+          $NDK_ROOT/toolchains/arm-linux-androideabi-4.9/prebuilt/linux-x86_64/bin/arm-linux-androideabi-strip --strip-unneeded "$SO_PATH"
+          
+          # Comprobar que Java_com_seleuco sigue exportado (si falla, detiene el build)
+          $NDK_ROOT/toolchains/arm-linux-androideabi-4.9/prebuilt/linux-x86_64/bin/arm-linux-androideabi-nm -D "$SO_PATH" | grep "Java_com_seleuco"
+          
+          cp "$SO_PATH" release/armeabi-v7a/libMAME4droid.so
+          ls -lh release/armeabi-v7a/libMAME4droid.so
+
+      - name: 7. Subir artefacto libMAME4droid.so
+        uses: actions/upload-artifact@v4
+        with:
+          name: libMAME4droid-armv7-neon-custom
+          path: release/armeabi-v7a/libMAME4droid.so
