@@ -11,6 +11,18 @@
 ###########################################################################
 
 #-------------------------------------------------
+# Definición de rutas base para SUBTARGET=tiny
+#-------------------------------------------------
+MAMESRC = $(SRC)/mame
+MAMEOBJ = $(OBJ)/mame
+
+DRIVERS = $(MAMEOBJ)/drivers
+LAYOUT = $(MAMEOBJ)/layout
+MACHINE = $(MAMEOBJ)/machine
+AUDIO = $(MAMEOBJ)/audio
+VIDEO = $(MAMEOBJ)/video
+
+#-------------------------------------------------
 # CPUs requeridas (MIPS3 DRC, PSX CPU, TMS32031, Z80, M68000, ADSP2100)
 #-------------------------------------------------
 CPUS += MIPS3
@@ -57,4 +69,4 @@ DRVLIBS += \
 	$(VIDEO)/psx.o \
 	$(MACHINE)/psx.o \
 	$(MACHINE)/psxcards.o \
-	$(MACHINE)/psxcd.o \
+	$(MACHINE)/psxcd.o
