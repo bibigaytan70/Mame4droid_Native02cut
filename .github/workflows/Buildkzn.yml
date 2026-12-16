@@ -11,19 +11,21 @@ jobs:
       - name: 1. Clonar código del fork
         uses: actions/checkout@v4
 
-      - name: 2. Instalar herramientas base
+      - name: 2. Instalar herramientas base del sistema
         run: |
           sudo apt-get update
           sudo apt-get install -y build-essential unzip wget python3 libc6-dev
 
-      - name: 3. Descargar Android NDK r16b
-        run: |
-          wget -q https://google.com
-          unzip -q android-ndk-r16b-linux-x86_64.zip
-          echo "NDK_ROOT=$PWD/android-ndk-r16b" >> $GITHUB_ENV
+      - name: 3. Instalar Android NDK r16b automáticamente
+        id: setup-ndk
+        uses: nttld/setup-ndk@v1
+        with:
+          ndk-version: r16b
+          add-to-path: false
 
-      - name: 4. Limpiar objetos previos
+      - name: 4. Configurar ruta del NDK y limpiar objetos previos
         run: |
+          echo "NDK_ROOT=${{ steps.setup-ndk.outputs.ndk-path }}" >> $GITHUB_ENV
           rm -rf obj/
           find . -name "*.o" -type f -delete
 
@@ -31,7 +33,7 @@ jobs:
         run: |
           export PATH="$NDK_ROOT/toolchains/arm-linux-androideabi-4.9/prebuilt/linux-x86_64/bin:$PATH"
           
-          # Optimización segura para ARMv7 con NEON (sin LTO y sin strict-aliasing)
+          # Optimización segura para ARMv7 con NEON (sin LTO y sin strict-aliasing para evitar cierre en Java/JNI)
           NEON_FLAGS="-march=armv7-a -mfpu=neon -mfloat-abi=softfp -fno-strict-aliasing -DNDEBUG"
           
           make -j$(nproc) \
@@ -56,10 +58,10 @@ jobs:
             exit 1
           fi
           
-          # Strip seguro: reduce tamaño pero mantiene intacta la tabla JNI de Java
+          # Strip seguro: reduce peso manteniendo intacta la tabla JNI de Java
           $NDK_ROOT/toolchains/arm-linux-androideabi-4.9/prebuilt/linux-x86_64/bin/arm-linux-androideabi-strip --strip-unneeded "$SO_PATH"
           
-          # Comprobar que Java_com_seleuco sigue exportado (si falla, detiene el build)
+          # Verificar que Java_com_seleuco sigue exportado
           $NDK_ROOT/toolchains/arm-linux-androideabi-4.9/prebuilt/linux-x86_64/bin/arm-linux-androideabi-nm -D "$SO_PATH" | grep "Java_com_seleuco"
           
           cp "$SO_PATH" release/armeabi-v7a/libMAME4droid.so
