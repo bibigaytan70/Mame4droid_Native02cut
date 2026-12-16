@@ -11,10 +11,10 @@ jobs:
       - name: 1. Clonar código del fork
         uses: actions/checkout@v4
 
-      - name: 2. Instalar herramientas base del sistema
+      - name: 2. Instalar herramientas base del sistema (incluye libtinfo5)
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential unzip wget python3 libc6-dev
+          sudo apt-get install -y build-essential unzip wget python3 libc6-dev libtinfo5
 
       - name: 3. Instalar Android NDK r17c automáticamente
         id: setup-ndk
