@@ -22,6 +22,14 @@ MACHINE = $(MAMEOBJ)/machine
 AUDIO = $(MAMEOBJ)/audio
 VIDEO = $(MAMEOBJ)/video
 
+OBJDIRS += \
+	$(MAMEOBJ) \
+	$(DRIVERS) \
+	$(LAYOUT) \
+	$(MACHINE) \
+	$(AUDIO) \
+	$(VIDEO)
+
 #-------------------------------------------------
 # CPUs requeridas (MIPS3 DRC, PSX CPU, TMS32031, Z80, M68000, ADSP2100)
 #-------------------------------------------------
