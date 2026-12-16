@@ -10,96 +10,51 @@
 #
 ###########################################################################
 
-MAMESRC = $(SRC)/mame
-MAMEOBJ = $(OBJ)/mame
-
-AUDIO = $(MAMEOBJ)/audio
-DRIVERS = $(MAMEOBJ)/drivers
-LAYOUT = $(MAMEOBJ)/layout
-MACHINE = $(MAMEOBJ)/machine
-VIDEO = $(MAMEOBJ)/video
-
-OBJDIRS += \
-	$(AUDIO) \
-	$(DRIVERS) \
-	$(LAYOUT) \
-	$(MACHINE) \
-	$(VIDEO) \
-
-
-
 #-------------------------------------------------
-# Specify all the CPU cores necessary for the
-# drivers referenced in tiny.c.
+# CPUs requeridas (MIPS3 DRC, PSX CPU, TMS32031, Z80, M68000, ADSP2100)
 #-------------------------------------------------
-
-CPUS += MCS48
+CPUS += MIPS3
+CPUS += PSX
+CPUS += TMS32031
 CPUS += Z80
-CPUS += M6502
-CPUS += MCS51
-CPUS += M6800
-CPUS += M6809
-CPUS += M680X0
-
-CPUS += PIC16C5X
+CPUS += M68000
+CPUS += ADSP2100
 
 #-------------------------------------------------
-# Specify all the sound cores necessary for the
-# drivers referenced in tiny.c.
+# Chips de sonido requeridos
 #-------------------------------------------------
-
+SOUNDS += DAC
+SOUNDS += DMADAC
+SOUNDS += SPU
+SOUNDS += YM2151
+SOUNDS += YMF262
+SOUNDS += YMZ280B
+SOUNDS += OKIM6295
+SOUNDS += QSOUND
+SOUNDS += C352
+SOUNDS += ICS2115
 SOUNDS += CUSTOM
 SOUNDS += SAMPLES
-SOUNDS += DAC
-SOUNDS += DISCRETE
-SOUNDS += AY8910
-SOUNDS += YM2151
-SOUNDS += ASTROCADE
-SOUNDS += TMS5220
-SOUNDS += OKIM6295
-SOUNDS += HC55516
-SOUNDS += YM3812
-SOUNDS += CEM3394
-
-SOUNDS += CDDA
-
-SOUNDS += SN76496
-
-SOUNDS += MSM5205
-SOUNDS += QSOUND
 
 #-------------------------------------------------
-# This is the list of files that are necessary
-# for building all of the drivers referenced
-# in tiny.c
+# Objetos compartidos de Midway / Atari / ZN
 #-------------------------------------------------
-
-DRVLIBS = \
+DRVLIBS += \
 	$(MAMEOBJ)/tiny.o \
-	$(MACHINE)/ticket.o \
-	$(DRIVERS)/carpolo.o $(MACHINE)/carpolo.o $(VIDEO)/carpolo.o \
-	$(DRIVERS)/circus.o $(AUDIO)/circus.o $(VIDEO)/circus.o \
-	$(DRIVERS)/exidy.o $(AUDIO)/exidy.o $(VIDEO)/exidy.o \
-	$(DRIVERS)/starfire.o $(VIDEO)/starfire.o \
-	$(DRIVERS)/victory.o $(VIDEO)/victory.o \
-	$(AUDIO)/targ.o \
-	$(DRIVERS)/astrocde.o $(VIDEO)/astrocde.o \
-	$(DRIVERS)/gridlee.o $(AUDIO)/gridlee.o $(VIDEO)/gridlee.o \
-	$(DRIVERS)/williams.o $(MACHINE)/williams.o $(AUDIO)/williams.o $(VIDEO)/williams.o \
-	$(AUDIO)/gorf.o \
-	$(AUDIO)/wow.o \
-	$(DRIVERS)/gaelco.o $(VIDEO)/gaelco.o $(MACHINE)/gaelcrpt.o \
-	$(DRIVERS)/wrally.o $(MACHINE)/wrally.o $(VIDEO)/wrally.o \
-	$(MACHINE)/pckeybrd.o \
-	$(DRIVERS)/senjyo.o $(VIDEO)/senjyo.o $(AUDIO)/senjyo.o $(MACHINE)/segacrpt.o \
-	$(DRIVERS)/cps1.o $(DRIVERS)/cps2.o $(MACHINE)/cps2crpt.o $(VIDEO)/cps1.o $(MACHINE)/kabuki.o \
-	$(OBJ)/emu/cpu/mcs48/mcs48.o \
-
-#-------------------------------------------------
-# layout dependencies
-#-------------------------------------------------
-
-$(DRIVERS)/astrocde.o:	$(LAYOUT)/gorf.lh \
-						$(LAYOUT)/tenpindx.lh
-$(DRIVERS)/circus.o:	$(LAYOUT)/circus.lh \
-						$(LAYOUT)/crash.lh
+	$(DRIVERS)/kinst.o \
+	$(DRIVERS)/zn.o $(MACHINE)/znsec.o \
+	$(DRIVERS)/midvunit.o $(VIDEO)/midvunit.o \
+	$(DRIVERS)/seattle.o \
+	$(MACHINE)/midwayic.o \
+	$(MACHINE)/idectrl.o \
+	$(MACHINE)/smc91c9x.o \
+	$(AUDIO)/dcs.o \
+	$(AUDIO)/cage.o \
+	$(AUDIO)/taitosnd.o \
+	$(AUDIO)/namco52.o \
+	$(VIDEO)/voodoo.o \
+	$(VIDEO)/poly.o \
+	$(VIDEO)/psx.o \
+	$(MACHINE)/psx.o \
+	$(MACHINE)/psxcards.o \
+	$(MACHINE)/psxcd.o \
