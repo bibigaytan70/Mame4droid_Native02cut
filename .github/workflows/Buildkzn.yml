@@ -51,12 +51,53 @@ jobs:
           eval gcc $C_HOST_FLAGS src/build/file2str.c -o prec-build/file2str
           eval gcc $C_HOST_FLAGS src/build/verinfo.c -o prec-build/verinfo
           
-          # Compilar solo los archivos .c existentes en src/lib/util para png2bdc y enlazar con -lz
+          # Crear puente POSIX mínimo para las funciones osd_* usadas por png2bdc en Linux
+          cat << 'EOF' > /tmp/osd_stub.c
+          #include <stdio.h>
+          #include <stdlib.h>
+          #include <string.h>
+          #include <fcntl.h>
+          #include <unistd.h>
+          #include <sys/stat.h>
+          #include "osdcore.h"
+
+          void *osd_malloc(size_t size) { return malloc(size); }
+          void osd_free(void *ptr) { free(ptr); }
+          file_error osd_rmfile(const char *filename) { return unlink(filename) == 0 ? FILERR_NONE : FILERR_FAILURE; }
+          int osd_uchar_from_osdchar(unicode_char *uchar, const char *osdchar, size_t count) {
+              if (!osdchar || !*osdchar) return 0;
+              *uchar = (unsigned char)*osdchar;
+              return 1;
+          }
+          file_error osd_open(const char *path, UINT32 openflags, osd_file **file, UINT64 *filesize) {
+              const char *mode = (openflags & OPEN_FLAG_WRITE) ? ((openflags & OPEN_FLAG_READ) ? "w+b" : "wb") : "rb";
+              FILE *f = fopen(path, mode);
+              if (!f && (openflags & OPEN_FLAG_CREATE)) f = fopen(path, "w+b");
+              if (!f) return FILERR_NOT_FOUND;
+              fseek(f, 0, SEEK_END);
+              *filesize = ftell(f);
+              fseek(f, 0, SEEK_SET);
+              *file = (osd_file *)f;
+              return FILERR_NONE;
+          }
+          file_error osd_close(osd_file *file) { fclose((FILE *)file); return FILERR_NONE; }
+          file_error osd_read(osd_file *file, void *buffer, UINT64 offset, UINT32 length, UINT32 *actual) {
+              fseek((FILE *)file, offset, SEEK_SET);
+              *actual = fread(buffer, 1, length, (FILE *)file);
+              return FILERR_NONE;
+          }
+          file_error osd_write(osd_file *file, const void *buffer, UINT64 offset, UINT32 length, UINT32 *actual) {
+              fseek((FILE *)file, offset, SEEK_SET);
+              *actual = fwrite(buffer, 1, length, (FILE *)file);
+              return FILERR_NONE;
+          }
+          EOF
+
           UTIL_SRCS=""
           for f in png bitmap astring corefile corestr unicode unzip pool palette; do
             [ -f "src/lib/util/${f}.c" ] && UTIL_SRCS="$UTIL_SRCS src/lib/util/${f}.c"
           done
-          eval gcc $C_HOST_FLAGS src/build/png2bdc.c $UTIL_SRCS -lz -lm -o prec-build/png2bdc
+          eval gcc $C_HOST_FLAGS src/build/png2bdc.c $UTIL_SRCS /tmp/osd_stub.c -lz -lm -o prec-build/png2bdc
             
           if [ -f src/emu/cpu/m68000/m68kmake.c ]; then
             eval gcc $C_HOST_FLAGS src/emu/cpu/m68000/m68kmake.c -o prec-build/m68kmake
