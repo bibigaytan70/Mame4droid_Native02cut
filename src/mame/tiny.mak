@@ -66,7 +66,6 @@ DRVLIBS += \
 	$(DRIVERS)/midvunit.o $(VIDEO)/midvunit.o \
 	$(DRIVERS)/seattle.o \
 	$(MACHINE)/midwayic.o \
-	$(MACHINE)/idectrl.o \
 	$(MACHINE)/smc91c9x.o \
 	$(AUDIO)/dcs.o \
 	$(AUDIO)/cage.o \
