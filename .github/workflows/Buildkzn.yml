@@ -41,6 +41,26 @@ jobs:
           rm -rf obj/
           find . -name "*.o" -type f -delete
           mkdir -p obj/droid-ios/mametiny/mame/{drivers,layout,machine,audio,video}
+          mkdir -p obj/droid-ios/mametiny/build
+
+      - name: 4.5. Precompilar herramientas de host Linux en prec-build
+        run: |
+          mkdir -p prec-build
+          
+          # Compilar utilidades de construcción nativas para Linux (x86_64)
+          gcc -O2 -Isrc/lib/util -Isrc/osd src/build/file2str.c -o prec-build/file2str
+          gcc -O2 -Isrc/lib/util -Isrc/osd src/build/verinfo.c -o prec-build/verinfo
+          gcc -O2 -Isrc/lib/util -Isrc/lib/zlib -Isrc/osd \
+            src/build/png2bdc.c src/lib/util/png.c src/lib/util/bitmap.c \
+            src/lib/util/astring.c src/lib/util/corealloc.c src/lib/util/corefile.c \
+            src/lib/util/corestr.c src/lib/util/unicode.c src/lib/util/unzip.c \
+            src/lib/util/pool.c src/lib/zlib/*.c -lm -o prec-build/png2bdc
+            
+          if [ -f src/emu/cpu/m68000/m68kmake.c ]; then
+            gcc -O2 src/emu/cpu/m68000/m68kmake.c -o prec-build/m68kmake
+          fi
+          
+          chmod +x prec-build/*
 
       - name: 5. Compilar libMAME4droid.so (Solo ARMv7 + NEON)
         run: |
