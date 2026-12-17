@@ -57,7 +57,7 @@ SOUNDS += CUSTOM
 SOUNDS += SAMPLES
 
 #-------------------------------------------------
-# Objetos compartidos de Midway / Atari / ZN
+# Objetos compartidos exclusivos de src/mame/
 #-------------------------------------------------
 DRVLIBS += \
 	$(MAMEOBJ)/tiny.o \
@@ -69,10 +69,5 @@ DRVLIBS += \
 	$(AUDIO)/dcs.o \
 	$(AUDIO)/cage.o \
 	$(AUDIO)/taitosnd.o \
-	$(AUDIO)/namco52.o \
-	$(VIDEO)/voodoo.o \
-	$(VIDEO)/poly.o \
-	$(VIDEO)/psx.o \
-	$(MACHINE)/psx.o \
-	$(MACHINE)/psxcards.o \
-	$(MACHINE)/psxcd.o
+	$(AUDIO)/namco52.o
+
