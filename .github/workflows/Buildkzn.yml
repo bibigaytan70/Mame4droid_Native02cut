@@ -23,7 +23,7 @@ jobs:
           ndk-version: r17c
           add-to-path: false
 
-      - name: 4. Crear Standalone Toolchain ARMv7 (r17c) y carpetas obj
+      - name: 4. Crear Standalone Toolchain ARMv7 (r17c), parchar NEON y crear carpetas
         run: |
           NDK_PATH="${{ steps.setup-ndk.outputs.ndk-path }}"
           sudo mkdir -p /C/Android
@@ -31,8 +31,12 @@ jobs:
           
           python3 "$NDK_PATH/build/tools/make_standalone_toolchain.py" \
             --arch arm \
-            --api 19 \
+            --api 18 \
             --install-dir /C/Android/toolchain-r17c-arm
+            
+          # Asegurar que el Makefile use NEON en lugar de vfpv3-d16 y quitar -ffast-math
+          sed -i 's/-mfpu=vfpv3-d16/-mfpu=neon/g' makefile Makefile 2>/dev/null || true
+          sed -i 's/-ffast-math//g' makefile Makefile 2>/dev/null || true
             
           rm -rf obj/
           find . -name "*.o" -type f -delete
@@ -43,7 +47,6 @@ jobs:
           TOOLCHAIN="/C/Android/toolchain-r17c-arm/bin"
           export PATH="$TOOLCHAIN:$PATH"
           
-          # Optimización segura para ARMv7 con NEON (sin LTO y sin strict-aliasing)
           NEON_FLAGS="-march=armv7-a -mfpu=neon -mfloat-abi=softfp -fno-strict-aliasing -DNDEBUG"
           
           make -j$(nproc) \
