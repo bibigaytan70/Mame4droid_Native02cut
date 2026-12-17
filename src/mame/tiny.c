@@ -17,11 +17,11 @@
 
 ******************************************************************************/
 
-#include "emu.h"
+	#include "emu.h"
 
 #ifndef DRIVER_RECURSIVE
 #define DRIVER_RECURSIVE
-#include __FILE__
+#include "tiny.c"
 #undef DRIVER_RECURSIVE
 
 const game_driver * const drivers[] =
