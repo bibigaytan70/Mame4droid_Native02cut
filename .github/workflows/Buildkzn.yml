@@ -11,10 +11,10 @@ jobs:
       - name: 1. Clonar código del fork
         uses: actions/checkout@v4
 
-      - name: 2. Instalar herramientas base del sistema (incluye libtinfo5)
+      - name: 2. Instalar herramientas base del sistema (incluye libtinfo5 y zlib1g-dev)
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential unzip wget python3 libc6-dev libtinfo5
+          sudo apt-get install -y build-essential unzip wget python3 libc6-dev libtinfo5 zlib1g-dev
 
       - name: 3. Instalar Android NDK r17c automáticamente
         id: setup-ndk
@@ -46,29 +46,28 @@ jobs:
       - name: 4.5. Precompilar herramientas de host Linux en prec-build
         run: |
           mkdir -p prec-build
-          HOST_FLAGS='-O2 -DCRLF=2 -DINLINE="static inline" -DLSB_FIRST -DNDEBUG -x c++ -std=gnu++98 -Isrc/lib/util -Isrc/lib/zlib -Isrc/osd -Isrc/osd/droid-ios'
+          C_HOST_FLAGS='-O2 -DCRLF=2 -DINLINE="static inline" -DLSB_FIRST -DNDEBUG -std=gnu89 -Isrc/lib/util -Isrc/osd -Isrc/osd/droid-ios'
           
-          eval g++ $HOST_FLAGS src/build/file2str.c -o prec-build/file2str
-          eval g++ $HOST_FLAGS src/build/verinfo.c -o prec-build/verinfo
-          eval g++ $HOST_FLAGS \
-            src/build/png2bdc.c src/lib/util/png.c src/lib/util/bitmap.c \
-            src/lib/util/astring.c src/lib/util/corealloc.c src/lib/util/corefile.c \
-            src/lib/util/corestr.c src/lib/util/unicode.c src/lib/util/unzip.c \
-            src/lib/util/pool.c src/lib/util/aviio.c src/lib/util/chd.c \
-            src/lib/util/harddisk.c src/lib/util/md5.c src/lib/util/sha1.c \
-            src/lib/util/vbiparse.c src/lib/util/xmlfile.c src/lib/util/jedparse.c \
-            src/lib/util/options.c src/lib/util/palette.c src/lib/util/romload.c \
-            src/lib/zlib/*.c -lm -o prec-build/png2bdc
+          eval gcc $C_HOST_FLAGS src/build/file2str.c -o prec-build/file2str
+          eval gcc $C_HOST_FLAGS src/build/verinfo.c -o prec-build/verinfo
+          
+          # Compilar solo los archivos .c existentes en src/lib/util para png2bdc y enlazar con -lz
+          UTIL_SRCS=""
+          for f in png bitmap astring corefile corestr unicode unzip pool palette; do
+            [ -f "src/lib/util/${f}.c" ] && UTIL_SRCS="$UTIL_SRCS src/lib/util/${f}.c"
+          done
+          eval gcc $C_HOST_FLAGS src/build/png2bdc.c $UTIL_SRCS -lz -lm -o prec-build/png2bdc
             
           if [ -f src/emu/cpu/m68000/m68kmake.c ]; then
-            eval g++ $HOST_FLAGS src/emu/cpu/m68000/m68kmake.c -o prec-build/m68kmake
+            eval gcc $C_HOST_FLAGS src/emu/cpu/m68000/m68kmake.c -o prec-build/m68kmake
           fi
           
           if [ -f src/emu/cpu/tms32031/tmsmake.c ]; then
-            eval g++ $HOST_FLAGS src/emu/cpu/tms32031/tmsmake.c -o prec-build/tmsmake
+            eval gcc $C_HOST_FLAGS src/emu/cpu/tms32031/tmsmake.c -o prec-build/tmsmake
           fi
           
           chmod +x prec-build/*
+          ls -la prec-build/
 
       - name: 5. Compilar libMAME4droid.so (Solo ARMv7 + NEON)
         run: |
