@@ -31,10 +31,10 @@ jobs:
           
           python3 "$NDK_PATH/build/tools/make_standalone_toolchain.py" \
             --arch arm \
-            --api 18 \
+            --api 14 \
             --install-dir /C/Android/toolchain-r17c-arm
             
-          # Asegurar NEON real, quitar -ffast-math y asegurar que los símbolos JNI sean visibles
+          # Asegurar NEON real, quitar -ffast-math y asegurar visibilidad de símbolos JNI/myosd
           sed -i 's/-mfpu=vfpv3-d16/-mfpu=neon/g' makefile Makefile 2>/dev/null || true
           sed -i 's/-ffast-math//g' makefile Makefile 2>/dev/null || true
           sed -i 's/-fvisibility=hidden//g' makefile Makefile 2>/dev/null || true
@@ -132,7 +132,7 @@ jobs:
             AR="$TOOLCHAIN/arm-linux-androideabi-ar" \
             ARCHOPTS="$NEON_FLAGS"
 
-      - name: 6. Enlazar libMAME4droid.so compartido y verificar símbolos JNI
+      - name: 6. Enlazar libMAME4droid.so con C++ estático (-static-libstdc++) y verificar dependencias
         run: |
           mkdir -p release/armeabi-v7a
           TOOLCHAIN="/C/Android/toolchain-r17c-arm/bin"
@@ -141,8 +141,10 @@ jobs:
           OSD_OBJS=$(find "$OBJ_DIR/osd" -name "*.o")
           MAME_OBJS=$(find "$OBJ_DIR/mame" -name "*.o")
           
+          # -static-libstdc++ evita depender de libc++_shared.so en el dispositivo
           "$TOOLCHAIN/arm-linux-androideabi-clang++" \
             -shared -Wl,-soname,libMAME4droid.so \
+            -static-libstdc++ \
             -march=armv7-a -mfpu=neon -mfloat-abi=softfp \
             -o release/armeabi-v7a/libMAME4droid.so \
             "$OBJ_DIR/version.o" \
@@ -164,9 +166,12 @@ jobs:
           # Strip seguro: mantiene intactos los símbolos dinámicos de Java/JNI
           "$TOOLCHAIN/arm-linux-androideabi-strip" --strip-unneeded release/armeabi-v7a/libMAME4droid.so
           
-          # Mostrar símbolos JNI exportados sin fallar si usan nombres distintos
-          echo "Símbolos JNI / OSD exportados:"
-          "$TOOLCHAIN/arm-linux-androideabi-nm" -D release/armeabi-v7a/libMAME4droid.so | grep -E "Java_|JNI_|myosd_" || true
+          # Verificar que SOLO dependa de librerías nativas del sistema Android (sin libc++_shared.so)
+          echo "Librerías dinámicas requeridas (NEEDED):"
+          "$TOOLCHAIN/arm-linux-androideabi-readelf" -d release/armeabi-v7a/libMAME4droid.so | grep "NEEDED"
+          
+          echo "Símbolos myosd_ exportados:"
+          "$TOOLCHAIN/arm-linux-androideabi-nm" -D release/armeabi-v7a/libMAME4droid.so | grep "myosd_" | head -n 15
           
           ls -lh release/armeabi-v7a/libMAME4droid.so
 
