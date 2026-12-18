@@ -51,7 +51,6 @@ jobs:
           eval gcc $C_HOST_FLAGS src/build/file2str.c -o prec-build/file2str
           eval gcc $C_HOST_FLAGS src/build/verinfo.c -o prec-build/verinfo
           
-          # Crear puente POSIX mínimo para las funciones osd_* usadas por png2bdc en Linux
           cat << 'EOF' > /tmp/osd_stub.c
           #include <stdio.h>
           #include <stdlib.h>
@@ -109,9 +108,8 @@ jobs:
           fi
           
           chmod +x prec-build/*
-          ls -la prec-build/
 
-      - name: 5. Compilar libMAME4droid.so (Solo ARMv7 + NEON)
+      - name: 5. Compilar núcleos y drivers (Solo ARMv7 + NEON)
         run: |
           TOOLCHAIN="/C/Android/toolchain-r17c-arm/bin"
           export PATH="$TOOLCHAIN:$PATH"
@@ -133,28 +131,44 @@ jobs:
             AR="$TOOLCHAIN/arm-linux-androideabi-ar" \
             ARCHOPTS="$NEON_FLAGS"
 
-      - name: 6. Verificar símbolos JNI y extraer .so
+      - name: 6. Enlazar libMAME4droid.so compartido y verificar símbolos JNI
         run: |
           mkdir -p release/armeabi-v7a
-          ls -la . obj/droid-ios/mametiny/ 2>/dev/null || true
+          TOOLCHAIN="/C/Android/toolchain-r17c-arm/bin"
+          OBJ_DIR="obj/droid-ios/mametiny"
           
-          # Buscar el .so generado (puede llamarse libMAME4droid.so, libmametiny.so o mametiny)
-          SO_PATH=$(find . -maxdepth 3 -type f \( -name "*.so" -o -name "mametiny" \) ! -path "./prec-build/*" | head -n 1)
+          # Recopilar todos los .o del OSD y drivers junto a las librerías estáticas compiladas
+          OSD_OBJS=$(find "$OBJ_DIR/osd" -name "*.o")
+          MAME_OBJS=$(find "$OBJ_DIR/mame" -name "*.o")
           
-          if [ -z "$SO_PATH" ]; then
-            echo "ERROR: No se encontró ningún binario compilado"
-            exit 1
-          fi
-          
-          echo "Binario encontrado en: $SO_PATH"
-          
+          # Enlazar explícitamente como librería compartida (-shared) exportando símbolos JNI
+          "$TOOLCHAIN/arm-linux-androideabi-clang++" \
+            -shared -Wl,-soname,libMAME4droid.so \
+            -march=armv7-a -mfpu=neon -mfloat-abi=softfp \
+            -o release/armeabi-v7a/libMAME4droid.so \
+            "$OBJ_DIR/version.o" \
+            $OSD_OBJS \
+            $MAME_OBJS \
+            -Wl,--start-group \
+            "$OBJ_DIR/libemu.a" \
+            "$OBJ_DIR/libcpu.a" \
+            "$OBJ_DIR/libdasm.a" \
+            "$OBJ_DIR/libsound.a" \
+            "$OBJ_DIR/libutil.a" \
+            "$OBJ_DIR/libexpat.a" \
+            "$OBJ_DIR/libsoftfloat.a" \
+            "$OBJ_DIR/libocore.a" \
+            "$OBJ_DIR/libhqx.a" \
+            -Wl,--end-group \
+            -llog -lz -lm -ldl -lGLESv1_CM -lGLESv2 -landroid
+            
           # Strip seguro: mantiene intactos los símbolos JNI de Java
-          /C/Android/toolchain-r17c-arm/bin/arm-linux-androideabi-strip --strip-unneeded "$SO_PATH"
+          "$TOOLCHAIN/arm-linux-androideabi-strip" --strip-unneeded release/armeabi-v7a/libMAME4droid.so
           
           # Verificar que Java_com_seleuco sigue exportado
-          /C/Android/toolchain-r17c-arm/bin/arm-linux-androideabi-nm -D "$SO_PATH" | grep "Java_com_seleuco"
+          echo "Símbolos JNI encontrados:"
+          "$TOOLCHAIN/arm-linux-androideabi-nm" -D release/armeabi-v7a/libMAME4droid.so | grep "Java_com_seleuco"
           
-          cp "$SO_PATH" release/armeabi-v7a/libMAME4droid.so
           ls -lh release/armeabi-v7a/libMAME4droid.so
 
       - name: 7. Subir artefacto libMAME4droid.so
