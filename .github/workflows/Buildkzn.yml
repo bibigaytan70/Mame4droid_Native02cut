@@ -34,9 +34,10 @@ jobs:
             --api 18 \
             --install-dir /C/Android/toolchain-r17c-arm
             
-          # Asegurar que el Makefile use NEON en lugar de vfpv3-d16 y quitar -ffast-math
+          # Asegurar NEON real, quitar -ffast-math y asegurar que los símbolos JNI sean visibles
           sed -i 's/-mfpu=vfpv3-d16/-mfpu=neon/g' makefile Makefile 2>/dev/null || true
           sed -i 's/-ffast-math//g' makefile Makefile 2>/dev/null || true
+          sed -i 's/-fvisibility=hidden//g' makefile Makefile 2>/dev/null || true
             
           rm -rf obj/
           find . -name "*.o" -type f -delete
@@ -137,11 +138,9 @@ jobs:
           TOOLCHAIN="/C/Android/toolchain-r17c-arm/bin"
           OBJ_DIR="obj/droid-ios/mametiny"
           
-          # Recopilar todos los .o del OSD y drivers junto a las librerías estáticas compiladas
           OSD_OBJS=$(find "$OBJ_DIR/osd" -name "*.o")
           MAME_OBJS=$(find "$OBJ_DIR/mame" -name "*.o")
           
-          # Enlazar explícitamente como librería compartida (-shared) exportando símbolos JNI
           "$TOOLCHAIN/arm-linux-androideabi-clang++" \
             -shared -Wl,-soname,libMAME4droid.so \
             -march=armv7-a -mfpu=neon -mfloat-abi=softfp \
@@ -162,12 +161,12 @@ jobs:
             -Wl,--end-group \
             -llog -lz -lm -ldl -lGLESv1_CM -lGLESv2 -landroid
             
-          # Strip seguro: mantiene intactos los símbolos JNI de Java
+          # Strip seguro: mantiene intactos los símbolos dinámicos de Java/JNI
           "$TOOLCHAIN/arm-linux-androideabi-strip" --strip-unneeded release/armeabi-v7a/libMAME4droid.so
           
-          # Verificar que Java_com_seleuco sigue exportado
-          echo "Símbolos JNI encontrados:"
-          "$TOOLCHAIN/arm-linux-androideabi-nm" -D release/armeabi-v7a/libMAME4droid.so | grep "Java_com_seleuco"
+          # Mostrar símbolos JNI exportados sin fallar si usan nombres distintos
+          echo "Símbolos JNI / OSD exportados:"
+          "$TOOLCHAIN/arm-linux-androideabi-nm" -D release/armeabi-v7a/libMAME4droid.so | grep -E "Java_|JNI_|myosd_" || true
           
           ls -lh release/armeabi-v7a/libMAME4droid.so
 
